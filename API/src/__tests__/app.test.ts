@@ -18,13 +18,30 @@ describe("API", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.service).toBe("webstore-api");
+    expect(res.body.endpoints.auth).toContain("/api/auth/login");
   });
 
-  it("una ruta inexistente responde 404 con el JSON del notFoundHandler", async () => {
+  it("una ruta inexistente responde 404 con el formato de error", async () => {
     const res = await request(app).get("/no-existe");
 
     expect(res.status).toBe(404);
-    expect(res.body.error).toBe("Ruta no encontrada");
-    expect(res.body.path).toBe("/no-existe");
+    expect(res.body.success).toBe(false);
+    expect(res.body.error.code).toBe("ROUTE_NOT_FOUND");
+  });
+
+  it("POST /api/auth/login con datos inválidos responde 400", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "no-es-un-correo" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("GET /api/carrito sin token responde 401", async () => {
+    const res = await request(app).get("/api/carrito");
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("AUTH_TOKEN_REQUIRED");
   });
 });

@@ -7,6 +7,7 @@
     "test": "vitest run",
     "start": "tsx src/server.ts",
     "dev": "tsx watch src/server.ts",
+    "seed": "tsx prisma/seed.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate"

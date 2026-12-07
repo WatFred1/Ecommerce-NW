@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -7,92 +8,130 @@ datasource db {
   provider = "postgresql"
 }
 
-/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
-model Carrito {
-  id_carrito  Int       @id @default(autoincrement())
-  id_cliente  Int
-  id_producto Int
-  cantidad    Int?
-  Clientes    Clientes  @relation(fields: [id_cliente], references: [id_cliente], onDelete: NoAction, onUpdate: NoAction)
-  Productos   Productos @relation(fields: [id_producto], references: [id_producto], onDelete: NoAction, onUpdate: NoAction)
+
+model users {
+  id                Int         @id @default(autoincrement())
+  first_name        String      @db.VarChar(100)
+  last_name         String      @db.VarChar(100)
+  email             String      @unique @db.VarChar(255)
+  password_hash     String      @db.VarChar(255)
+  phone             String?     @db.VarChar(30)
+  status            String      @default("active") @db.VarChar(20)
+  email_verified_at DateTime?   @db.Timestamptz(6)
+  last_login_at     DateTime?   @db.Timestamptz(6)
+  created_at        DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+  addresses         addresses[]
+  user_roles        user_roles[]
+  cart_items        cart_items[]
 }
 
-model Categorias {
-  id_categoria Int         @id @default(autoincrement())
-  nombre       String?     @db.VarChar(100)
-  descripcion  String?     @db.VarChar(255)
-  Productos    Productos[]
+model roles {
+  id               Int                @id @default(autoincrement())
+  name             String             @unique @db.VarChar(100)
+  description      String?            @db.VarChar(255)
+  status           String             @default("active") @db.VarChar(20)
+  created_at       DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime           @default(now()) @updatedAt @db.Timestamptz(6)
+  user_roles       user_roles[]
+  role_permissions role_permissions[]
 }
 
-model Clientes {
-  id_cliente Int        @id @default(autoincrement())
-  nombre     String?    @db.VarChar(100)
-  apellido   String?    @db.VarChar(100)
-  telefono   String?    @db.VarChar(20)
-  correo     String?    @db.VarChar(150)
-  Carrito    Carrito[]
-  Usuarios   Usuarios[]
-  Ventas     Ventas[]
+model permissions {
+  id               Int                @id @default(autoincrement())
+  key              String             @unique @db.VarChar(100)
+  name             String             @db.VarChar(100)
+  description      String?            @db.VarChar(255)
+  created_at       DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime           @default(now()) @updatedAt @db.Timestamptz(6)
+  role_permissions role_permissions[]
 }
 
-/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
-model Det_Met_Pago {
-  id_det_met_pago Int          @id @default(autoincrement())
-  id_venta        Int
-  id_metodo_pago  Int
-  monto           Decimal?     @db.Decimal(10, 2)
-  Metodos_Pago    Metodos_Pago @relation(fields: [id_metodo_pago], references: [id_metodo_pago], onDelete: NoAction, onUpdate: NoAction)
-  Ventas          Ventas       @relation(fields: [id_venta], references: [id_venta], onDelete: NoAction, onUpdate: NoAction)
+model user_roles {
+  user_id    Int
+  role_id    Int
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  roles      roles    @relation(fields: [role_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, role_id])
+  @@index([role_id])
 }
 
-/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
-model Detalle_Ventas {
-  id_detalle_venta Int       @id @default(autoincrement())
-  id_venta         Int
-  id_producto      Int
-  cantidad         Int?
-  precio_unitario  Decimal?  @db.Decimal(10, 2)
-  subtotal         Decimal?  @db.Decimal(10, 2)
-  Productos        Productos @relation(fields: [id_producto], references: [id_producto], onDelete: NoAction, onUpdate: NoAction)
-  Ventas           Ventas    @relation(fields: [id_venta], references: [id_venta], onDelete: NoAction, onUpdate: NoAction)
+model role_permissions {
+  role_id       Int
+  permission_id Int
+  created_at    DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+  roles         roles       @relation(fields: [role_id], references: [id], onDelete: Cascade)
+  permissions   permissions @relation(fields: [permission_id], references: [id], onDelete: Cascade)
+
+  @@id([role_id, permission_id])
+  @@index([permission_id])
 }
 
-model Metodos_Pago {
-  id_metodo_pago Int            @id @default(autoincrement())
-  nombre         String?        @db.VarChar(100)
-  descripcion    String?        @db.VarChar(255)
-  Det_Met_Pago   Det_Met_Pago[]
+model addresses {
+  id             Int      @id @default(autoincrement())
+  user_id        Int
+  type           String   @default("shipping") @db.VarChar(20)
+  recipient_name String   @db.VarChar(200)
+  phone          String?  @db.VarChar(30)
+  country        String   @db.VarChar(100)
+  state          String?  @db.VarChar(100)
+  city           String   @db.VarChar(100)
+  address_line1  String   @db.VarChar(255)
+  address_line2  String?  @db.VarChar(255)
+  postal_code    String?  @db.VarChar(20)
+  is_default     Boolean  @default(false)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  users          users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([user_id, type])
 }
 
-/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
-model Productos {
-  id_producto    Int              @id @default(autoincrement())
-  id_categoria   Int
-  nombre         String?          @db.VarChar(150)
-  descripcion    String?          @db.VarChar(255)
-  precio         Decimal?         @db.Decimal(10, 2)
-  stock          Int?
-  Carrito        Carrito[]
-  Detalle_Ventas Detalle_Ventas[]
-  Categorias     Categorias       @relation(fields: [id_categoria], references: [id_categoria], onDelete: NoAction, onUpdate: NoAction)
+
+model categories {
+  id          Int        @id @default(autoincrement())
+  name        String     @unique @db.VarChar(100)
+  description String?    @db.VarChar(255)
+  created_at  DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime   @default(now()) @updatedAt @db.Timestamptz(6)
+  products    products[]
 }
 
-/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
-model Usuarios {
-  id_usuario Int      @id @default(autoincrement())
-  id_cliente Int
-  usuario    String?  @db.VarChar(100)
-  contrasena String?  @db.VarChar(255)
-  Clientes   Clientes @relation(fields: [id_cliente], references: [id_cliente], onDelete: NoAction, onUpdate: NoAction)
+model products {
+  id          Int          @id @default(autoincrement())
+  category_id Int
+  name        String       @db.VarChar(150)
+  description String?      @db.VarChar(255)
+  price       Decimal      @db.Decimal(10, 2)
+  stock       Int          @default(0)
+  image_url   String?      @db.VarChar(500)
+  status      String       @default("active") @db.VarChar(20)
+  created_at  DateTime     @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+  categories  categories   @relation(fields: [category_id], references: [id])
+  cart_items  cart_items[]
+
+  @@index([category_id])
+  @@index([status])
 }
 
-/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
-model Ventas {
-  id_venta       Int              @id @default(autoincrement())
-  id_cliente     Int
-  fecha          DateTime?        @default(now()) @db.Timestamp(6)
-  total          Decimal?         @db.Decimal(10, 2)
-  Det_Met_Pago   Det_Met_Pago[]
-  Detalle_Ventas Detalle_Ventas[]
-  Clientes       Clientes         @relation(fields: [id_cliente], references: [id_cliente], onDelete: NoAction, onUpdate: NoAction)
+
+model cart_items {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  product_id Int
+  quantity   Int      @default(1)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  products   products @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, product_id])
+  @@index([user_id])
+  @@index([product_id])
 }
